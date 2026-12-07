@@ -1,0 +1,193 @@
+package com.example.demo2.ui;
+
+import javafx.animation.ParallelTransition;
+import javafx.animation.ScaleTransition;
+import javafx.animation.TranslateTransition;
+import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Scene;
+import javafx.scene.Cursor;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Label;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Circle;
+import javafx.stage.Stage;
+import javafx.util.Duration;
+
+import java.io.IOException;
+
+public class ui_cotroller {
+
+    @FXML private StackPane card0, card1, card2, card3, card4;
+    @FXML private Circle dot0, dot1, dot2, dot3, dot4;
+    @FXML private Label gameName;
+
+    // Thứ tự phải khớp với card0 -> card4 trong game.fxml
+    private final String[] names = {"CỜ CARO", "FLAPPY BIRD", "CỜ VUA", "RẮN SĂN MỒI", "SÂM LỐC"};
+
+    // 5 vị trí trên màn hình, từ trái sang phải
+    private final double[] slotX = {-266, -144, 0, 144, 267};
+    private final double[] slotScale = {0.75, 0.85, 1.0, 0.85, 0.75};
+
+    private StackPane[] cards;
+    private Circle[] dots;
+    private int selected = 2; // mở đầu ở Cờ Vua
+
+    @FXML
+    private void initialize() {
+        cards = new StackPane[]{card0, card1, card2, card3, card4};
+        dots = new Circle[]{dot0, dot1, dot2, dot3, dot4};
+
+        for (int i = 0; i < cards.length; i++) {
+            int index = i;
+            // Chỉ nhận click trên ảnh, tránh khung trong suốt che card bên cạnh
+            cards[i].setPickOnBounds(false);
+            cards[i].setCursor(Cursor.HAND);
+            cards[i].setOnMouseClicked(e -> {
+                if (index == selected) {
+                    openGame(index);
+                } else {
+                    select(index);
+                }
+            });
+            dots[i].setCursor(Cursor.HAND);
+            dots[i].setOnMouseClicked(e -> select(index));
+        }
+
+        // Phím ← → để chọn, Enter để chơi
+        card0.sceneProperty().addListener((obs, oldScene, scene) -> {
+            if (scene != null) {
+                scene.addEventFilter(KeyEvent.KEY_PRESSED, this::handleKey);
+            }
+        });
+    }
+
+    private void handleKey(KeyEvent e) {
+        if (e.getCode() == KeyCode.LEFT) {
+            previousGame();
+            e.consume();
+        } else if (e.getCode() == KeyCode.RIGHT) {
+            nextGame();
+            e.consume();
+        } else if (e.getCode() == KeyCode.ENTER) {
+            openGame(selected);
+            e.consume();
+        }
+    }
+
+    @FXML
+    private void previousGame() {
+        select((selected + cards.length - 1) % cards.length);
+    }
+
+    @FXML
+    private void nextGame() {
+        select((selected + 1) % cards.length);
+    }
+
+    private void select(int index) {
+        selected = index;
+        ParallelTransition animation = new ParallelTransition();
+
+        for (int i = 0; i < cards.length; i++) {
+            int slot = (i - selected + 2 + cards.length) % cards.length;
+
+            TranslateTransition move = new TranslateTransition(Duration.millis(250), cards[i]);
+            move.setToX(slotX[slot]);
+
+            ScaleTransition scale = new ScaleTransition(Duration.millis(250), cards[i]);
+            scale.setToX(slotScale[slot]);
+            scale.setToY(slotScale[slot]);
+
+            animation.getChildren().addAll(move, scale);
+            dots[i].setFill(i == selected ? Color.WHITE : Color.web("#66607a"));
+        }
+
+        // Card càng gần giữa càng nằm trên
+        for (int distance = 2; distance >= 0; distance--) {
+            cards[(selected + distance) % cards.length].toFront();
+            cards[(selected - distance + cards.length) % cards.length].toFront();
+        }
+
+        gameName.setText(names[selected]);
+        animation.play();
+    }
+
+    private void openGame(int index) {
+        switch (index) {
+            case 0: // Cờ caro
+                showNotReady(index);
+                break;
+            case 1: // Flappy Bird
+                showNotReady(index);
+                break;
+            case 2: // Cờ vua
+                openChess();
+                break;
+            case 3: // Rắn săn mồi
+                showNotReady(index);
+                break;
+            case 4: // Sâm lốc
+                showNotReady(index);
+                break;
+        }
+    }
+
+    /*private void openChess() {
+        try {
+            FXMLLoader loader = new FXMLLoader(
+                    getClass().getResource("/com/example/demo2/game/covua/banco.fxml"));
+            Stage chess = new Stage();
+            chess.setScene(new Scene(loader.load(), 600, 600));
+            chess.setTitle("Cờ vua");
+            chess.setResizable(false);
+
+            Stage menu = (Stage) card0.getScene().getWindow();
+            chess.setOnHidden(e -> menu.show()); // đóng cờ vua thì quay lại menu
+            chess.show();
+            menu.hide();
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }*/
+    private void openChess() {
+        try {
+            java.net.URL url = getClass().getResource("/com/example/demo2/game/covua/banco.fxml");
+            if (url == null) {
+                url = getClass().getResource("/com/example/demo2/banco.fxml");
+            }
+            if (url == null) {
+                new Alert(Alert.AlertType.ERROR, "Không tìm thấy banco.fxml").show();
+                return;
+            }
+
+            FXMLLoader loader = new FXMLLoader(url);
+            Stage chess = new Stage();
+            chess.setScene(new Scene(loader.load(), 600, 600));
+            chess.setTitle("Cờ vua");
+            chess.setResizable(false);
+
+            Stage menu = (Stage) card0.getScene().getWindow();
+            chess.setOnHidden(e -> menu.show());
+            chess.show();
+            menu.hide();
+        } catch (Exception e) {
+            e.printStackTrace();
+            Throwable cause = e;
+            while (cause.getCause() != null) {
+                cause = cause.getCause();
+            }
+            new Alert(Alert.AlertType.ERROR, cause.toString()).show();
+        }
+    }
+
+    private void showNotReady(int index) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setHeaderText(names[index]);
+        alert.setContentText("Game này chưa được thêm vào.");
+        alert.show();
+    }
+}
